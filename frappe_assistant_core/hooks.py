@@ -150,8 +150,9 @@ doc_events = {
 
 scheduler_events = {
     "cron": {
-        "0 0 * * *": ["frappe_assistant_core.assistant_core.server.cleanup_old_logs"],
-        "*/30 * * * *": ["frappe_assistant_core.utils.cache.warm_cache"],
+        # Off the hour and away from midnight, when every site starts its hourly and daily jobs.
+        "45 2 * * *": ["frappe_assistant_core.assistant_core.server.cleanup_old_logs"],
+        "9,39 * * * *": ["frappe_assistant_core.utils.cache.warm_cache"],
     },
     # Hourly tasks removed - no longer needed after Assistant Connection Log removal
 }
@@ -424,7 +425,7 @@ doc_events["Raven Message"] = {
     "on_update": "frappe_assistant_core.integrations.raven.triggers.on_update",
     "on_trash": "frappe_assistant_core.integrations.raven.triggers.on_trash",
 }
-scheduler_events["cron"].setdefault("*/5 * * * *", []).append(
+scheduler_events["cron"].setdefault("2-59/5 * * * *", []).append(
     "frappe_assistant_core.integrations.raven.sweep.finish_interrupted_replies"
 )
 
@@ -513,11 +514,11 @@ doc_events.update(
 # Scheduled jobs — each handler early-returns when chat is off.
 scheduler_events["cron"].update(
     {
-        "0 */6 * * *": ["frappe_assistant_core.chat.api.billing.sync.scheduled_sync_subscription"],
+        "50 */6 * * *": ["frappe_assistant_core.chat.api.billing.sync.scheduled_sync_subscription"],
     }
 )
-scheduler_events.setdefault("daily", [])
-scheduler_events["daily"].extend(
+# Daily, at 3:25 AM rather than midnight.
+scheduler_events["cron"].setdefault("25 3 * * *", []).extend(
     [
         "frappe_assistant_core.chat.scheduler.retention.cleanup_old_messages",
         "frappe_assistant_core.chat.scheduler.attachment_sweep.sweep_orphan_chat_attachments",
@@ -527,8 +528,8 @@ scheduler_events["daily"].extend(
 
 # frappe.enqueue has no retry policy, so a trigger fire lost to an AR outage is
 # gone unless something sweeps it back up.
-scheduler_events.setdefault("hourly", [])
-scheduler_events["hourly"].append(
+# Hourly, at :10 rather than on the hour.
+scheduler_events["cron"].setdefault("10 * * * *", []).append(
     "frappe_assistant_core.chat.workflows.triggers.sweeper.sweep_failed_trigger_fires"
 )
 
