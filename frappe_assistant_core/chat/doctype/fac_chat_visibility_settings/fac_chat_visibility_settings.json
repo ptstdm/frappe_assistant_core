@@ -1,0 +1,36 @@
+{
+ "actions": [],
+ "creation": "2026-12-11 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "show_to_users"
+ ],
+ "fields": [
+  {
+   "description": "Only these users see the \"New in FAC 3.0: FAC Chat\" banner and the FAC Chat card on the FAC Admin page, and only they can switch FAC Chat on or off. Leave it empty to hide them from everyone.",
+   "fieldname": "show_to_users",
+   "fieldtype": "Table MultiSelect",
+   "label": "Show To Users",
+   "options": "FAC Chat Visibility User"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-11 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Chat",
+ "name": "FAC Chat Visibility Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "Administrator",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -8,9 +8,10 @@
 //
 // Loads on every Frappe Desk page. The server-side endpoint
 // frappe_assistant_core.chat.api.should_show_banner enforces all eligibility
-// rules: user must have write permission on Assistant Core Settings, FAC Chat
-// must be currently disabled, and the user must not have previously dismissed
-// the banner. Once dismissed, the banner never reappears for that user.
+// rules: user must be listed in FAC Chat Visibility Settings, must have write
+// permission on Assistant Core Settings, FAC Chat must be currently disabled,
+// and the user must not have previously dismissed the banner. Once dismissed,
+// the banner never reappears for that user.
 
 frappe.provide("frappe_assistant_core.chat");
 

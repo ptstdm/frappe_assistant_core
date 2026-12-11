@@ -113,6 +113,10 @@
             type: "GET",
             callback: function(response) {
                 if (!response.message) return;
+                // Only users listed in FAC Chat Visibility Settings see this card.
+                const canToggle = !!response.message.can_toggle;
+                $('#fac-chat-card').toggle(canToggle);
+                if (!canToggle) return;
                 ns._renderChatStatus(response.message.enabled);
             },
             error: function() {

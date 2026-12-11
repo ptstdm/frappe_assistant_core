@@ -19,6 +19,13 @@ import frappe
 from frappe_assistant_core.tests.base_test import BaseAssistantTest
 
 
+def _show_chat_setup_to(*users):
+    # Production: Administrator adds these users in FAC Chat Visibility Settings.
+    settings = frappe.get_single("FAC Chat Visibility Settings")
+    settings.set("show_to_users", [{"user": user} for user in users])
+    settings.save(ignore_permissions=True)
+
+
 class TestBannerAPI(BaseAssistantTest):
     """Discovery banner API: should_show_banner + dismiss_banner."""
 
@@ -28,6 +35,7 @@ class TestBannerAPI(BaseAssistantTest):
         # IntegrationTestCase rolls back all DB writes at class teardown.
         frappe.db.set_single_value("Assistant Core Settings", "enable_fac_chat", 0)
         frappe.db.delete("FAC Chat Banner Dismissal", {"user": "Administrator"})
+        _show_chat_setup_to("Administrator")
         from frappe_assistant_core.chat.gate import clear_chat_gate_cache
 
         clear_chat_gate_cache()
@@ -90,6 +98,7 @@ class TestBannerAPI(BaseAssistantTest):
                     "roles": [{"role": "Guest"}],
                 }
             ).insert(ignore_permissions=True)
+        _show_chat_setup_to("Administrator", "test_non_admin@example.com")
         try:
             frappe.set_user("test_non_admin@example.com")
             self.assertFalse(should_show_banner())
@@ -115,3 +124,24 @@ class TestBannerAPI(BaseAssistantTest):
                 dismiss_banner()
         finally:
             frappe.set_user("Administrator")
+
+    def test_unlisted_admin_does_not_see_banner(self):
+        from frappe_assistant_core.chat.api.discovery import should_show_banner
+
+        _show_chat_setup_to()
+        self.assertFalse(should_show_banner())
+
+    def test_chat_card_shown_only_to_listed_users(self):
+        from frappe_assistant_core.chat.api.discovery import get_chat_status
+
+        self.assertTrue(get_chat_status()["can_toggle"])
+        _show_chat_setup_to()
+        self.assertFalse(get_chat_status()["can_toggle"])
+
+    def test_unlisted_admin_cannot_switch_chat_on(self):
+        from frappe_assistant_core.chat.api.discovery import toggle_chat
+
+        _show_chat_setup_to()
+        with self.assertRaises(frappe.PermissionError):
+            toggle_chat(1)
+        self.assertEqual(frappe.db.get_single_value("Assistant Core Settings", "enable_fac_chat"), 0)
