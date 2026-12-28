@@ -83,4 +83,6 @@ jobs:
         run: |
           pip install pip-audit
           cd ${GITHUB_WORKSPACE}
-          pip-audit --desc on .
+          # CVE-2026-137940 (Pillow ImageMath): FAC does not use ImageMath, and PyPI has no fixed release yet.
+          # Remove the ignore once one is out.
+          pip-audit --desc on --ignore-vuln CVE-2026-137940 .
