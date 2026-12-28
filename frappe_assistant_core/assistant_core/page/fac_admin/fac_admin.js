@@ -478,12 +478,16 @@ frappe.pages['fac-admin'].on_page_load = function(wrapper) {
                 else label = `Updated ${Math.round(seconds / 60)}m ago`;
                 $('#fac-last-refreshed').text(label);
             };
-            setInterval(ns.updateLastRefreshedLabel, 5000);
+            // Desk keeps this page's timers running after the user opens another page.
+            const onThisPage = () => frappe.get_route()[0] === 'fac-admin';
+            setInterval(function() {
+                if (onThisPage()) ns.updateLastRefreshedLabel();
+            }, 5000);
             ns.updateLastRefreshedLabel();
 
             // Auto-refresh every 30 seconds (respects autoRefreshEnabled flag)
             setInterval(function() {
-                if (!ns.state.autoRefreshEnabled || Object.keys(ns.state.toggleInProgress).length > 0) {
+                if (!onThisPage() || !ns.state.autoRefreshEnabled || Object.keys(ns.state.toggleInProgress).length > 0) {
                     return;
                 }
 

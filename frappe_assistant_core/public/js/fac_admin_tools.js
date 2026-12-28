@@ -6,14 +6,10 @@
 (function() {
     const ns = frappe.fac_admin;
 
-    // Load server status
+    // Load server status. Assistant Admins cannot read Assistant Core Settings itself.
     ns.loadServerStatus = function() {
         frappe.call({
-            method: "frappe.client.get",
-            args: {
-                doctype: "Assistant Core Settings",
-                name: "Assistant Core Settings"  // Required for Single DocTypes
-            },
+            method: "frappe_assistant_core.api.admin_api.get_server_settings",
             callback: function(response) {
                 if (response.message) {
                     const settings = response.message;
@@ -107,7 +103,14 @@
     // window.facoWidgetRemount (disabling calls window.facoWidgetTeardown), so no
     // page reload is needed once the launcher has been loaded.
 
+    // The chat endpoints refuse anyone who cannot change Assistant Core Settings.
+    const canManageChat = () => frappe.model.can_write('Assistant Core Settings');
+
     ns.loadChatStatus = function() {
+        if (!canManageChat()) {
+            $('#fac-chat-card').hide();
+            return;
+        }
         frappe.call({
             method: "frappe_assistant_core.chat.api.get_chat_status",
             type: "GET",
@@ -224,6 +227,7 @@
     // is hidden when chat is disabled (server returns enabled: false).
 
     ns.loadChatAnalytics = function() {
+        if (!canManageChat()) return;
         frappe.call({
             method: "frappe_assistant_core.chat.api.get_chat_analytics",
             type: "GET",

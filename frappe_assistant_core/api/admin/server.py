@@ -20,11 +20,18 @@ from frappe import _
 
 @frappe.whitelist()
 def get_server_settings() -> dict:
-    """Fetch assistant Server Settings with caching."""
-    frappe.only_for(["System Manager", "Assistant Admin"])
-    from frappe_assistant_core.utils.cache import get_cached_server_settings
+    """Return the saved server settings that FAC Admin shows.
 
-    return get_cached_server_settings()
+    Read directly: the cached copy outlives a saved settings form, and a background job can fill it
+    with a URL guessed from the site name.
+    """
+    frappe.only_for(["System Manager", "Assistant Admin"])
+    settings = frappe.get_single("Assistant Core Settings")
+    return {
+        "server_enabled": settings.server_enabled,
+        "mcp_endpoint_url": settings.mcp_endpoint_url,
+        "oauth_discovery_url": settings.oauth_discovery_url,
+    }
 
 
 @frappe.whitelist(methods=["POST"])
