@@ -12,6 +12,8 @@ Frappe sends a user with one app on the apps screen straight to it after login, 
 shown to everyone made FAC Admin every user's home page.
 """
 
+from unittest.mock import patch
+
 import frappe
 from frappe.apps import get_apps
 from frappe.desk.desk_page import get as open_page
@@ -63,3 +65,15 @@ class TestFacAdminAccess(BaseAssistantTest):
 
         self.assertEqual(shown["server_enabled"], settings.server_enabled)
         self.assertEqual(shown["mcp_endpoint_url"], settings.mcp_endpoint_url)
+
+    def test_the_page_shows_the_current_domain(self):
+        """The URL is saved at install, before the site gets its own domain."""
+        path = "/api/method/frappe_assistant_core.api.fac_endpoint.handle_mcp"
+        frappe.db.set_single_value(
+            "Assistant Core Settings", "mcp_endpoint_url", f"http://old.example.com{path}"
+        )
+
+        with patch.dict(frappe.local.conf, {"host_name": "https://new.example.com:8443"}):
+            shown = get_server_settings()
+
+        self.assertEqual(shown["mcp_endpoint_url"], f"https://new.example.com:8443{path}")

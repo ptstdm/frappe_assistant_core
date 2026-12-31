@@ -20,13 +20,15 @@ from frappe import _
 
 @frappe.whitelist()
 def get_server_settings() -> dict:
-    """Return the saved server settings that FAC Admin shows.
+    """Return the server settings that FAC Admin shows.
 
     Read directly: the cached copy outlives a saved settings form, and a background job can fill it
     with a URL guessed from the site name.
     """
     frappe.only_for(["System Manager", "Assistant Admin"])
     settings = frappe.get_single("Assistant Core Settings")
+    # The saved URLs keep the old domain after the site's domain changes; onload builds them again.
+    settings.run_method("onload")
     return {
         "server_enabled": settings.server_enabled,
         "mcp_endpoint_url": settings.mcp_endpoint_url,
