@@ -12,6 +12,7 @@
   "oauth_discovery_url",
   "fac_chat_tab",
   "fac_chat_description",
+  "fac_chat_contact_administrator",
   "enable_fac_chat",
   "plugins_tab",
   "plugins_section",
@@ -94,16 +95,24 @@
    "label": "FAC Chat"
   },
   {
+   "depends_on": "eval:frappe.session.user === \"Administrator\"",
    "fieldname": "fac_chat_description",
    "fieldtype": "HTML",
    "options": "<p>Opt-in in-Frappe chat UI powered by FAC Cloud. Adds a widget on every Desk page and a <code>/copilot</code> SPA. The MCP server (BYO-LLM) keeps running either way.</p>"
+  },
+  {
+   "depends_on": "eval:frappe.session.user !== \"Administrator\" && !doc.enable_fac_chat",
+   "fieldname": "fac_chat_contact_administrator",
+   "fieldtype": "HTML",
+   "options": "<div class=\"alert alert-warning\">FAC Chat is off on this site. Only Administrator can enable it. Please contact Administrator to enable it.</div>"
   },
   {
    "default": "0",
    "description": "Toggles on/off immediately — no restart needed.",
    "fieldname": "enable_fac_chat",
    "fieldtype": "Check",
-   "label": "Enable FAC Chat"
+   "label": "Enable FAC Chat",
+   "read_only_depends_on": "eval:frappe.session.user !== \"Administrator\" && !doc.enable_fac_chat"
   },
   {
    "fieldname": "plugins_tab",
@@ -414,7 +423,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-01-21 10:00:00.000000",
+ "modified": "2027-01-01 18:30:00.000000",
  "modified_by": "Administrator",
  "module": "Assistant Core",
  "name": "Assistant Core Settings",

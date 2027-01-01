@@ -46,6 +46,11 @@ def is_chat_enabled() -> bool:
     return enabled
 
 
+def can_enable_chat() -> bool:
+    """Return True when the current user may switch FAC Chat on: Administrator only."""
+    return frappe.session.user == "Administrator"
+
+
 def clear_chat_gate_cache() -> None:
     """Drop the per-request cache. Call after toggling the gate."""
     if hasattr(frappe.local, "_fac_chat_enabled"):

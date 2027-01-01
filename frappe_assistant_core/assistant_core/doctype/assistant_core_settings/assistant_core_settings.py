@@ -19,8 +19,10 @@ from typing import Any, Dict
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import cint
 
 from frappe_assistant_core.assistant_core.server import assistantServer
+from frappe_assistant_core.chat.gate import can_enable_chat
 
 
 def _icon(lucide_name: str, fa_class: str) -> str:
@@ -57,7 +59,22 @@ class AssistantCoreSettings(Document):
     def validate(self):
         """Validate settings before saving"""
         # Plugin validation is handled by plugin manager
-        pass
+        self._check_chat_enable_permission()
+
+    def _check_chat_enable_permission(self):
+        """Every way to switch FAC Chat on (this form, FAC Admin, APIs) saves this doc, so it is checked here."""
+        before = self.get_doc_before_save()
+        was_enabled = before is not None and cint(before.enable_fac_chat)
+        if not cint(self.enable_fac_chat) or was_enabled or can_enable_chat():
+            return
+
+        frappe.throw(
+            _(
+                "Only Administrator can enable FAC Chat on this site. Please contact Administrator to enable it."
+            ),
+            frappe.PermissionError,
+            title=_("Contact Administrator"),
+        )
 
     def restart_assistant_core(self):
         """Restart the assistant MCP API with new settings"""

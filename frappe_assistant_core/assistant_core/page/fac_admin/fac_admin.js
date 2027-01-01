@@ -242,9 +242,9 @@ frappe.pages['fac-admin'].on_page_load = function(wrapper) {
                             </div>
                             <ul class="fac-quick-list">
                                 <li><a href="/app/assistant-audit-log">${ns.icon('history')} Audit log</a></li>
-                                <li><a href="/app/fac-chat-settings">${ns.icon('circle-user')} FAC Chat Settings</a></li>
+                                <li class="fac-chat-link" style="display: none;"><a href="/app/fac-chat-settings">${ns.icon('circle-user')} FAC Chat Settings</a></li>
                                 <li><a href="/app/assistant-core-settings">${ns.icon('settings-2')} Assistant settings</a></li>
-                                <li><a href="/copilot" target="_blank" rel="noopener">${ns.icon('external-link')} Open Copilot</a></li>
+                                <li class="fac-chat-link" style="display: none;"><a href="/copilot" target="_blank" rel="noopener">${ns.icon('external-link')} Open Copilot</a></li>
                             </ul>
                         </div>
 

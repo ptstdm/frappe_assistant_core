@@ -378,9 +378,9 @@ extend_bootinfo = ["frappe_assistant_core.chat.widget_boot.extend_bootinfo"]
 # reaches. The hook adds the widget loader to apps an admin enabled; see chat/embed/inject.py.
 after_request = ["frappe_assistant_core.chat.embed.inject.inject_widget"]
 
+# js/chat_banner.js is left out on purpose: it advertises FAC Chat, which we do not offer to customers.
 app_include_js = [
-    _widget_asset("/assets/frappe_assistant_core/js/chat_banner.js"),
-    # Diagnostics right after the banner: it records console and network from
+    # Diagnostics first: it records console and network from
     # the moment it loads, and a Desk boot error is exactly the one users
     # complain about. Depends only on the redact helper loaded immediately
     # above it, so it cannot fail to load.

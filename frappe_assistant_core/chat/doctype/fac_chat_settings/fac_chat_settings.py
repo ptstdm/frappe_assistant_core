@@ -22,9 +22,15 @@ Note: Models are now fetched from Assistant Runtime via the api.py module.
 
 from frappe.model.document import Document
 
+from frappe_assistant_core.chat.gate import can_enable_chat, is_chat_enabled
+
 
 class FACChatSettings(Document):
     """FAC Chat Settings - Global configuration for AR integration"""
+
+    def onload(self):
+        # The form shows "contact Administrator" instead of Register, which opens a 404 page while chat is off.
+        self.set_onload("chat_blocked", not is_chat_enabled() and not can_enable_chat())
 
     def before_save(self):
         from frappe_assistant_core.chat.tenant_credentials import preserve_tenant_secret_on_save
