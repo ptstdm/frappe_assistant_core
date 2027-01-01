@@ -1,6 +1,6 @@
 import frappe
 
-from frappe_assistant_core.chat.gate import is_chat_enabled
+from frappe_assistant_core.chat.gate import is_chat_enabled, is_chat_user
 from frappe_assistant_core.chat.utils.security_headers import apply_spa_headers
 
 no_cache = 1
@@ -10,6 +10,9 @@ def get_context(context):
     """
     Context provider for the Frappe Assistant Copilot Vue.js frontend
     """
+    # Frappe remembers a 404 by address for everyone, but this one depends on the user and the chat switch.
+    frappe.local.no_cache = 1
+
     # Runtime gate: when FAC Chat is disabled the SPA route returns 404.
     # The route itself is registered unconditionally so toggling chat on
     # makes it live immediately without a worker restart.
@@ -33,6 +36,10 @@ def get_context(context):
         frappe.local.flags.redirect_location = "/login?redirect-to=" + urllib.parse.quote(target)
         # Temporary: browsers may cache a permanent (301) redirect and keep bouncing after sign-in.
         raise frappe.Redirect(302)
+
+    # Checked after the login redirect, so a picked user who is logged out can still sign in.
+    if not is_chat_user():
+        raise frappe.PageDoesNotExistError
 
     csrf_token = frappe.sessions.get_csrf_token()
     # CSRF token is generated lazily and must be persisted before the page

@@ -14,14 +14,15 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""Who sees the FAC Chat banner and the FAC Chat card on FAC Admin.
-
-Only Administrator can edit it, so a customer's System Manager cannot add themselves.
-An empty list hides both from everyone; chat/api/discovery.py reads it.
-"""
+"""One user who gets FAC Chat; rows of "FAC Chat Users" on Assistant Core Settings."""
 
 from frappe.model.document import Document
 
+from frappe_assistant_core.chat.gate import can_enable_chat, throw_contact_administrator
 
-class FACChatVisibilitySettings(Document):
-    pass
+
+class FACChatUser(Document):
+    def validate(self):
+        # Runs only when a row is saved on its own through the API; the settings form checks its rows itself.
+        if not can_enable_chat():
+            throw_contact_administrator()

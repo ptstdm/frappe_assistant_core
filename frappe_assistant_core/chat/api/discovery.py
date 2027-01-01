@@ -21,20 +21,25 @@ upgrade to FAC 3.0. Once dismissed it never reappears, even if chat is
 later toggled off and back on.
 
 Eligibility (all must hold):
-  - user is listed in FAC Chat Visibility Settings (an empty list = nobody)
+  - user is Administrator, the only user who can switch chat on
   - user has write permission on Assistant Core Settings (admin)
   - Assistant Core Settings.enable_fac_chat is currently False
   - user has not previously dismissed the banner
 
 Server-side enforces all four rules; the client-side JS just renders
-when `should_show_banner` returns True. The same list decides who sees the
-FAC Chat card on FAC Admin and who may switch chat on or off.
+when `should_show_banner` returns True. This fork does not load that JS
+(see app_include_js in hooks.py).
 """
 
 import frappe
 from frappe import _
 
-from frappe_assistant_core.chat.gate import clear_chat_gate_cache, is_chat_enabled
+from frappe_assistant_core.chat.gate import (
+    can_enable_chat,
+    clear_chat_gate_cache,
+    is_chat_enabled,
+    is_chat_user,
+)
 
 
 def _has_chat_admin_perm() -> bool:
@@ -42,22 +47,12 @@ def _has_chat_admin_perm() -> bool:
     return bool(frappe.has_permission("Assistant Core Settings", "write"))
 
 
-def _is_listed_for_chat_setup() -> bool:
-    """Return True when FAC Chat Visibility Settings lists the current user."""
-    return bool(
-        frappe.db.exists(
-            "FAC Chat Visibility User",
-            {"parenttype": "FAC Chat Visibility Settings", "user": frappe.session.user},
-        )
-    )
-
-
 @frappe.whitelist(methods=["GET"])
 def should_show_banner() -> bool:
     """Return True if the FAC Chat discovery banner should display now."""
     if is_chat_enabled():
         return False
-    if not _is_listed_for_chat_setup():
+    if not can_enable_chat():
         return False
     if not _has_chat_admin_perm():
         return False
@@ -87,10 +82,11 @@ def get_chat_status() -> dict:
     """Return current FAC Chat enablement state for the FAC Admin card."""
     if not _has_chat_admin_perm():
         frappe.throw(_("You do not have permission to manage FAC Chat."), frappe.PermissionError)
-    # can_toggle False hides the FAC Chat card on FAC Admin.
+    # can_toggle False hides the FAC Chat card on FAC Admin; can_use shows its chat links.
     return {
         "enabled": is_chat_enabled(),
-        "can_toggle": _is_listed_for_chat_setup(),
+        "can_toggle": can_enable_chat(),
+        "can_use": is_chat_enabled() and is_chat_user(),
     }
 
 
@@ -107,7 +103,7 @@ def get_chat_analytics() -> dict:
     if not _has_chat_admin_perm():
         frappe.throw(_("You do not have permission to manage FAC Chat."), frappe.PermissionError)
 
-    if not is_chat_enabled():
+    if not is_chat_enabled() or not is_chat_user():
         return {"enabled": False}
 
     from datetime import timedelta
@@ -198,14 +194,12 @@ def toggle_chat(enabled: int | bool) -> dict:
     its tools: email, document generation, rich blocks, browser
     bridge); disabling chat auto-disables it. Plugin failures are
     swallowed so they cannot block the chat toggle itself.
+
+    Assistant Core Settings refuses to switch chat on for anyone but
+    Administrator, so the save below raises for other users.
     """
     if not _has_chat_admin_perm():
         frappe.throw(_("You do not have permission to manage FAC Chat."), frappe.PermissionError)
-    if not _is_listed_for_chat_setup():
-        frappe.throw(
-            _("Only users listed in FAC Chat Visibility Settings can switch FAC Chat on or off."),
-            frappe.PermissionError,
-        )
 
     new_state = 1 if int(enabled) else 0
     settings = frappe.get_single("Assistant Core Settings")

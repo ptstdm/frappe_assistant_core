@@ -11,7 +11,7 @@ from frappe import _
 
 from frappe_assistant_core.chat.api.auth import _ar_user_id, _is_tenant_owner
 from frappe_assistant_core.chat.cloud_url import get_fac_cloud_url
-from frappe_assistant_core.chat.gate import is_chat_enabled
+from frappe_assistant_core.chat.gate import is_chat_enabled, is_chat_user
 
 # Membership-cache TTLs (seconds). A definitive AR answer is trusted for a
 # minute; a fail-OPEN grant (transient blip / internal error) is trusted only
@@ -52,6 +52,10 @@ def _is_faco_member(user: str) -> bool:
     suspension takes effect quickly once AR is reachable again, rather than
     granting a stale 60s of access off one bad call.
     """
+    # A seat alone is not enough: Administrator must also have picked the user.
+    if not is_chat_user(user):
+        return False
+
     cache_key = f"faco_member:{user}"
     cached = frappe.cache.get_value(cache_key, expires=True)
     if cached is not None:
@@ -101,21 +105,20 @@ def can_use_faco() -> dict:
     """
     Check if the current user can use FACO.
 
-    show_widget controls whether the launcher renders at all: it is hidden
-    (False) for a logged-in user who is neither a FACO member nor an admin
-    (System Manager / Administrator). Admins always see the widget even without
-    a seat; members see it via _is_faco_member. can_use is separate — it stays
-    gated on membership alone, so a non-member admin sees the launcher but
-    cannot chat until seated.
+    show_widget controls whether the launcher renders at all: only Administrator
+    and the users listed in FAC Chat Users on Assistant Core Settings see it.
+    can_use is separate — it also needs a seat (_is_faco_member), so a listed
+    user without one sees the launcher but cannot chat until seated.
 
     Checks in order:
     1. Master FAC Chat gate (Assistant Core Settings.enable_fac_chat)
-    2. AR registration status
-    3. User is a FACO member (_is_faco_member) or an admin
+    2. User is listed in FAC Chat Users, or is Administrator
+    3. AR registration status
+    4. User is a FACO member (_is_faco_member)
 
     Returns:
             dict: {
-                    "show_widget": bool (member or admin; else False),
+                    "show_widget": bool (listed user or Administrator; else False),
                     "can_use": bool,
                     "status": str (ready|not_registered|disabled|no_role|error),
                     "is_admin": bool,
@@ -136,7 +139,9 @@ def can_use_faco() -> dict:
         # With chat off, diagnostics is unconditionally False regardless of
         # the per-feature flag: there is no assistant to consume the buffers,
         # so recording would be pure cost with nothing to show for it.
-        if not is_chat_enabled():
+        #
+        # A user Administrator did not pick gets the same answer as with chat off.
+        if not is_chat_enabled() or not is_chat_user():
             return {
                 "show_widget": False,
                 "can_use": False,
@@ -187,9 +192,8 @@ def can_use_faco() -> dict:
             }
 
         # Access follows FACO membership (a seat), not Frappe role.
-        # Admins (System Manager / Administrator) always see the widget even
-        # without a seat, but can_use stays gated on membership alone — a
-        # non-member admin sees the launcher but still cannot chat (no seat).
+        # Whoever Administrator picked sees the widget even without a seat, but
+        # cannot chat until seated: the reason below tells them what is missing.
         has_access = _is_faco_member(user)
         if not has_access:
             # The tenant owner has no seat on first login (registration creates
@@ -207,7 +211,6 @@ def can_use_faco() -> dict:
                 }
             return {
                 **base_response,
-                "show_widget": is_admin,
                 "can_use": False,
                 "status": "no_role",
                 "reason": _(

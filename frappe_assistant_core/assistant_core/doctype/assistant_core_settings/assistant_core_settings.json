@@ -12,7 +12,9 @@
   "oauth_discovery_url",
   "fac_chat_tab",
   "fac_chat_description",
+  "fac_chat_contact_administrator",
   "enable_fac_chat",
+  "fac_chat_users",
   "plugins_tab",
   "plugins_section",
   "enabled_plugins_list",
@@ -94,16 +96,32 @@
    "label": "FAC Chat"
   },
   {
+   "depends_on": "eval:frappe.session.user === \"Administrator\"",
    "fieldname": "fac_chat_description",
    "fieldtype": "HTML",
    "options": "<p>Opt-in in-Frappe chat UI powered by FAC Cloud. Adds a widget on every Desk page and a <code>/copilot</code> SPA. The MCP server (BYO-LLM) keeps running either way.</p>"
+  },
+  {
+   "depends_on": "eval:frappe.session.user !== \"Administrator\"",
+   "fieldname": "fac_chat_contact_administrator",
+   "fieldtype": "HTML",
+   "options": "<div class=\"alert alert-warning\">Only Administrator can enable FAC Chat and choose who can use it. Please contact Administrator to enable it.</div>"
   },
   {
    "default": "0",
    "description": "Toggles on/off immediately — no restart needed.",
    "fieldname": "enable_fac_chat",
    "fieldtype": "Check",
-   "label": "Enable FAC Chat"
+   "label": "Enable FAC Chat",
+   "read_only_depends_on": "eval:frappe.session.user !== \"Administrator\" && !doc.enable_fac_chat"
+  },
+  {
+   "depends_on": "eval:frappe.session.user === \"Administrator\"",
+   "description": "Only these users and Administrator see the chat robot and can open /copilot. Leave it empty to show FAC Chat to Administrator only.",
+   "fieldname": "fac_chat_users",
+   "fieldtype": "Table MultiSelect",
+   "label": "FAC Chat Users",
+   "options": "FAC Chat User"
   },
   {
    "fieldname": "plugins_tab",
@@ -414,7 +432,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-01-21 10:00:00.000000",
+ "modified": "2027-01-01 19:30:00.000000",
  "modified_by": "Administrator",
  "module": "Assistant Core",
  "name": "Assistant Core Settings",

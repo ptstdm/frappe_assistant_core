@@ -16,7 +16,17 @@
 
 frappe.ui.form.on("FAC Chat Settings", {
 	refresh(frm) {
-		if (frm.doc.registration_status !== "Registered") {
+		const chat_blocked = frm.doc.__onload?.chat_blocked;
+		if (chat_blocked) {
+			frm.set_intro(
+				__(
+					"FAC Chat is not enabled for you. Please contact Administrator to enable it."
+				),
+				"orange"
+			);
+		}
+
+		if (!chat_blocked && frm.doc.registration_status !== "Registered") {
 			frm.add_custom_button(
 				__("Register in FAC Chat"),
 				() => frm.trigger("start_registration"),
