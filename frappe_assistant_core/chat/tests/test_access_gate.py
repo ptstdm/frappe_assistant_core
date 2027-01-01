@@ -36,6 +36,13 @@ class TestAccessGate(BaseAssistantTest):
     def setUp(self):
         super().setUp()
         frappe.set_user("Administrator")
+        # Production: Administrator lists the user in FAC Chat Users. These tests are about the seat;
+        # the list itself is tested in tests/test_chat_administrator_only.py.
+        listed = patch(
+            "frappe_assistant_core.chat.api.settings.access.is_chat_user", autospec=True, return_value=True
+        )
+        listed.start()
+        self.addCleanup(listed.stop)
 
     def _make_user(self, email, roles=None):
         if not frappe.db.exists("User", email):
@@ -158,13 +165,13 @@ class TestAccessGate(BaseAssistantTest):
         self.assertEqual(result.get("status"), "no_role")
 
     # ------------------------------------------------------------------
-    # show_widget visibility gate (widget hidden for non-member non-admins;
-    # System Manager / Administrator always see the launcher).
+    # show_widget visibility gate: a listed user sees the launcher with or
+    # without a seat.
     # can_use semantics are unchanged — these assert ONLY on show_widget.
     # ------------------------------------------------------------------
 
-    def test_non_member_non_admin_widget_hidden(self):
-        """A non-member without an admin role gets no widget at all."""
+    def test_listed_non_member_widget_shown(self):
+        """A listed user without a seat sees the widget, which says to ask for one."""
         email = self._make_user("gate_hide@example.com", roles=["Purchase Manager"])
         frappe.set_user(email)
         from frappe_assistant_core.chat.api.settings.access import can_use_faco
@@ -175,7 +182,7 @@ class TestAccessGate(BaseAssistantTest):
         finally:
             frappe.set_user("Administrator")
 
-        self.assertFalse(result.get("show_widget"), f"non-member non-admin must be hidden, got {result}")
+        self.assertTrue(result.get("show_widget"), f"listed user must see widget, got {result}")
         self.assertFalse(result.get("can_use"))
         self.assertEqual(result.get("status"), "no_role")
 
@@ -243,11 +250,10 @@ class TestAccessGate(BaseAssistantTest):
         self.assertFalse(result.get("show_widget"))
         self.assertIs(result.get("enable_browser_diagnostics"), False, f"got {result}")
 
-    def test_non_member_widget_hidden_still_carries_diagnostics_flag(self):
-        """A non-member whose launcher never renders (show_widget=False) must
-        still carry the real tenant diagnostics setting — this is the only
-        way the recorder's kill switch reaches a browser that never gets the
-        widget at all."""
+    def test_non_member_still_carries_diagnostics_flag(self):
+        """A listed user without a seat must still carry the real tenant
+        diagnostics setting — this is the only way the recorder's kill switch
+        reaches a browser where chat cannot be used."""
         email = self._make_user("gate_diag_off@example.com", roles=["Purchase Manager"])
         frappe.set_user(email)
         from frappe_assistant_core.chat.api.settings.access import can_use_faco
@@ -280,11 +286,11 @@ class TestAccessGate(BaseAssistantTest):
         finally:
             frappe.set_user("Administrator")
 
-        self.assertFalse(result.get("show_widget"), f"non-member non-admin must be hidden, got {result}")
+        self.assertFalse(result.get("can_use"), f"no seat -> no chat, got {result}")
         self.assertIs(
             result.get("enable_browser_diagnostics"),
             False,
-            f"diagnostics flag must reach a user whose widget never renders, got {result}",
+            f"diagnostics flag must reach a user without a seat, got {result}",
         )
 
     def test_member_reports_diagnostics_true_by_default(self):

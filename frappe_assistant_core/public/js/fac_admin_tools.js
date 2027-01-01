@@ -119,7 +119,7 @@
                 // Only Administrator can switch chat on, so only Administrator sees this card.
                 const canToggle = !!response.message.can_toggle;
                 $('#fac-chat-card').toggle(canToggle);
-                $('.fac-chat-link').toggle(canToggle || !!response.message.enabled);
+                $('.fac-chat-link').toggle(canToggle || !!response.message.can_use);
                 if (!canToggle) return;
                 ns._renderChatStatus(response.message.enabled);
             },
@@ -181,7 +181,7 @@
                             window.facoWidgetRemount();
                         }
                         frappe.show_alert({
-                            message: 'FAC Chat enabled.',
+                            message: 'FAC Chat enabled. Choose who can use it in Assistant settings > FAC Chat Users.',
                             indicator: 'green'
                         });
                     } else {

@@ -34,7 +34,12 @@ when `should_show_banner` returns True. This fork does not load that JS
 import frappe
 from frappe import _
 
-from frappe_assistant_core.chat.gate import can_enable_chat, clear_chat_gate_cache, is_chat_enabled
+from frappe_assistant_core.chat.gate import (
+    can_enable_chat,
+    clear_chat_gate_cache,
+    is_chat_enabled,
+    is_chat_user,
+)
 
 
 def _has_chat_admin_perm() -> bool:
@@ -77,10 +82,11 @@ def get_chat_status() -> dict:
     """Return current FAC Chat enablement state for the FAC Admin card."""
     if not _has_chat_admin_perm():
         frappe.throw(_("You do not have permission to manage FAC Chat."), frappe.PermissionError)
-    # can_toggle False hides the FAC Chat card on FAC Admin.
+    # can_toggle False hides the FAC Chat card on FAC Admin; can_use shows its chat links.
     return {
         "enabled": is_chat_enabled(),
         "can_toggle": can_enable_chat(),
+        "can_use": is_chat_enabled() and is_chat_user(),
     }
 
 
@@ -97,7 +103,7 @@ def get_chat_analytics() -> dict:
     if not _has_chat_admin_perm():
         frappe.throw(_("You do not have permission to manage FAC Chat."), frappe.PermissionError)
 
-    if not is_chat_enabled():
+    if not is_chat_enabled() or not is_chat_user():
         return {"enabled": False}
 
     from datetime import timedelta

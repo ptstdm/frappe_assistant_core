@@ -23,7 +23,7 @@ page pay almost nothing. Any failure leaves the response exactly as it was.
 import frappe
 
 from frappe_assistant_core.chat.embed.apps import enabled_routes
-from frappe_assistant_core.chat.gate import is_chat_enabled
+from frappe_assistant_core.chat.gate import is_chat_enabled, is_chat_user
 
 LOADER_PATH = "/assets/frappe_assistant_core/chat/widget/widget_embed.js"
 BODY_END = "</body>"
@@ -50,7 +50,7 @@ def inject_widget(response, request) -> None:
         user = frappe.session.user
         if user == "Guest" or frappe.get_cached_value("User", user, "user_type") != "System User":
             return
-        if not is_chat_enabled():
+        if not is_chat_enabled() or not is_chat_user(user):
             return
         html = response.get_data(as_text=True)
         at = html.rfind(BODY_END)

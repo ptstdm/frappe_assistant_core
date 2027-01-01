@@ -15,6 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import frappe
+from frappe import _
 
 
 def is_chat_enabled() -> bool:
@@ -47,8 +48,26 @@ def is_chat_enabled() -> bool:
 
 
 def can_enable_chat() -> bool:
-    """Return True when the current user may switch FAC Chat on: Administrator only."""
+    """Return True when the current user may enable FAC Chat and choose its users: Administrator only."""
     return frappe.session.user == "Administrator"
+
+
+def is_chat_user(user: str | None = None) -> bool:
+    """Return True for Administrator and the users listed in FAC Chat Users on Assistant Core Settings."""
+    user = user or frappe.session.user
+    return user == "Administrator" or bool(
+        frappe.db.exists("FAC Chat User", {"parenttype": "Assistant Core Settings", "user": user})
+    )
+
+
+def throw_contact_administrator() -> None:
+    frappe.throw(
+        _(
+            "Only Administrator can enable FAC Chat and choose who can use it. Please contact Administrator to enable it."
+        ),
+        frappe.PermissionError,
+        title=_("Contact Administrator"),
+    )
 
 
 def clear_chat_gate_cache() -> None:

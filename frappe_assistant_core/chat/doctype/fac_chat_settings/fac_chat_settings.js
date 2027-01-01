@@ -20,7 +20,7 @@ frappe.ui.form.on("FAC Chat Settings", {
 		if (chat_blocked) {
 			frm.set_intro(
 				__(
-					"FAC Chat is off on this site. Only Administrator can enable it. Please contact Administrator to enable it."
+					"FAC Chat is not enabled for you. Please contact Administrator to enable it."
 				),
 				"orange"
 			);

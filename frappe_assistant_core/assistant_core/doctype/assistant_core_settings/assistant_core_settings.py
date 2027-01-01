@@ -22,7 +22,7 @@ from frappe.model.document import Document
 from frappe.utils import cint
 
 from frappe_assistant_core.assistant_core.server import assistantServer
-from frappe_assistant_core.chat.gate import can_enable_chat
+from frappe_assistant_core.chat.gate import can_enable_chat, throw_contact_administrator
 
 
 def _icon(lucide_name: str, fa_class: str) -> str:
@@ -59,22 +59,18 @@ class AssistantCoreSettings(Document):
     def validate(self):
         """Validate settings before saving"""
         # Plugin validation is handled by plugin manager
-        self._check_chat_enable_permission()
+        self._check_chat_permission()
 
-    def _check_chat_enable_permission(self):
-        """Every way to switch FAC Chat on (this form, FAC Admin, APIs) saves this doc, so it is checked here."""
-        before = self.get_doc_before_save()
-        was_enabled = before is not None and cint(before.enable_fac_chat)
-        if not cint(self.enable_fac_chat) or was_enabled or can_enable_chat():
+    def _check_chat_permission(self):
+        """Every way to enable FAC Chat or pick its users (this form, FAC Admin, APIs) saves this doc."""
+        if can_enable_chat():
             return
-
-        frappe.throw(
-            _(
-                "Only Administrator can enable FAC Chat on this site. Please contact Administrator to enable it."
-            ),
-            frappe.PermissionError,
-            title=_("Contact Administrator"),
-        )
+        before = self.get_doc_before_save() or frappe._dict()
+        enabling = cint(self.enable_fac_chat) and not cint(before.get("enable_fac_chat"))
+        users = {row.user for row in self.get("fac_chat_users") or []}
+        users_before = {row.user for row in before.get("fac_chat_users") or []}
+        if enabling or users != users_before:
+            throw_contact_administrator()
 
     def restart_assistant_core(self):
         """Restart the assistant MCP API with new settings"""
